@@ -1,0 +1,6 @@
+{
+  "name": "Paytm — UPI, Wallet & Payments",
+  "description": "Full-stack digital payments, UPI bank transfers, Paytm Wallet, recharge & bills, digital gold, and passbook history application.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
