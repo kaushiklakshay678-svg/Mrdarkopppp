@@ -40,7 +40,9 @@ import {
   ShoppingBag,
   UserCheck,
   Gift,
+  Download,
 } from 'lucide-react';
+import { usePWAInstall } from '../hooks/usePWAInstall';
 import type { BankOrWalletAccount, Contact, NotificationItem, Transaction } from '../types';
 import type { PaymentIntent } from './PaymentFlowModal';
 import {
@@ -2148,6 +2150,8 @@ export function ProfileQrModal({
 }) {
   const [copied, setCopied] = useState(false);
   const [allowAllUpi, setAllowAllUpi] = useState(true);
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const banks = (accounts || []).filter((a) => a.type === 'bank');
   const [bankIdx, setBankIdx] = useState(0);
   const activeBank = banks[bankIdx] || {
@@ -2345,6 +2349,54 @@ export function ProfileQrModal({
                       icon: <HelpCircle className="w-4.5 h-4.5 text-[#002E6E]" />,
                       onClick: onClose,
                     },
+                    ...(!isInstalled
+                      ? [
+                          {
+                            title: isInstallable ? 'Install Paytm App' : 'Install on Mobile (Android / iOS)',
+                            sub: isInstallable
+                              ? 'Add standalone app icon to your Home Screen'
+                              : 'Add to Home Screen or package APK via PWABuilder',
+                            badge: 'App',
+                            icon: <Smartphone className="w-4.5 h-4.5 text-[#0070D2]" />,
+                            onClick: async () => {
+                              if (isInstallable) {
+                                const accepted = await install();
+                                if (!accepted) setShowInstallGuide(true);
+                              } else {
+                                setShowInstallGuide(true);
+                              }
+                            },
+                          },
+                        ]
+                      : []),
+                    {
+                      title: 'Download Android APK (.apk)',
+                      sub: 'Installable signed Android package (Paytm.apk)',
+                      badge: 'APK',
+                      icon: <Smartphone className="w-4.5 h-4.5 text-[#0070D2]" />,
+                      onClick: () => {
+                        const a = document.createElement('a');
+                        a.href = '/api/download-apk';
+                        a.download = 'Paytm.apk';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                      },
+                    },
+                    {
+                      title: 'Download Source Code (.zip)',
+                      sub: 'Full React + Express code & APK build guide',
+                      badge: 'ZIP',
+                      icon: <Download className="w-4.5 h-4.5 text-[#002E6E]" />,
+                      onClick: () => {
+                        const a = document.createElement('a');
+                        a.href = '/api/download-source';
+                        a.download = 'paytm-app-source.zip';
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                      },
+                    },
                   ].map((item) => (
                     <button
                       key={item.title}
@@ -2374,6 +2426,44 @@ export function ProfileQrModal({
                 </div>
               </div>
             </div>
+
+            {showInstallGuide && (
+              <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+                <div className="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-[16px] font-extrabold text-[#0D1B2A]">
+                      {isIOS ? 'Install on iPhone / iPad' : 'Install on Android / Get APK'}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={() => setShowInstallGuide(false)}
+                      className="w-8 h-8 rounded-full hover:bg-slate-100 flex items-center justify-center cursor-pointer"
+                    >
+                      <X className="w-4 h-4 text-[#0D1B2A]" />
+                    </button>
+                  </div>
+                  {isIOS ? (
+                    <p className="text-xs text-[#5A6B82] leading-relaxed">
+                      1. Tap the <strong>Share</strong> icon in Safari.<br />
+                      2. Scroll down and tap <strong>Add to Home Screen</strong>.
+                    </p>
+                  ) : (
+                    <p className="text-xs text-[#5A6B82] leading-relaxed">
+                      1. Open the app URL in <strong>Chrome on Android</strong>.<br />
+                      2. Tap the <strong>⋮ menu → Install app</strong> (or Add to Home screen) to install it as a standalone full-screen app.<br />
+                      3. Or download the <strong>Source Code (.zip)</strong> and build an APK via Capacitor or PWABuilder.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowInstallGuide(false)}
+                    className="w-full h-10 rounded-full bg-[#002E6E] text-white text-xs font-bold cursor-pointer"
+                  >
+                    Got it
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </motion.div>
       )}

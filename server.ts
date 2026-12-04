@@ -1059,6 +1059,28 @@ async function startServer() {
     res.send(header + rows);
   });
 
+  app.get('/api/download-source', (_req, res) => {
+    const zipPath = path.join(__dirname, 'public', 'paytm-app-source.zip');
+    if (!fs.existsSync(zipPath)) {
+      res.status(404).json({ error: 'Source archive is not generated yet.' });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/zip');
+    res.setHeader('Content-Disposition', 'attachment; filename="paytm-app-source.zip"');
+    res.sendFile(zipPath);
+  });
+
+  app.get('/api/download-apk', (_req, res) => {
+    const apkPath = path.join(__dirname, 'public', 'Paytm.apk');
+    if (!fs.existsSync(apkPath)) {
+      res.status(404).json({ error: 'APK is not built yet.' });
+      return;
+    }
+    res.setHeader('Content-Type', 'application/vnd.android.package-archive');
+    res.setHeader('Content-Disposition', 'attachment; filename="Paytm.apk"');
+    res.sendFile(apkPath);
+  });
+
   const isProd = process.env.NODE_ENV === 'production';
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
